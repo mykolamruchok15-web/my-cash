@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мої фінанси</title>
+<link id="ico" rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2589ee">
+<meta name="claude:search" content="Особистий трекер фінансів: надходження та витрати з описом, календар і підсумок місяця. Є чотири кольорові теми. Облік бюджету, домашня бухгалтерія.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1fb;--card:#fff;--ink:#171a35;--mut:#646a8c;--line:#dde1f3;--acc:#5647e8;--in:#0b8a62;--out:#cf3560}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1124;--card:#191c36;--ink:#eef0ff;--mut:#9aa0c6;--line:#2c3057;--acc:#8d7dff;--in:#3ddc9f;--out:#ff6f91}}
+:root[data-skin=light]{color-scheme:light;--bg:#eef1fb;--card:#fff;--ink:#171a35;--mut:#646a8c;--line:#dde1f3;--acc:#5647e8;--in:#0b8a62;--out:#cf3560}
+:root[data-skin=dark]{color-scheme:dark;--bg:#0f1124;--card:#191c36;--ink:#eef0ff;--mut:#9aa0c6;--line:#2c3057;--acc:#8d7dff;--in:#3ddc9f;--out:#ff6f91}
+:root[data-skin=forest]{color-scheme:dark;--bg:#0c1f1c;--card:#132d28;--ink:#eafaf2;--mut:#93b8ab;--line:#23463e;--acc:#e8c35a;--in:#62e39c;--out:#ff8a75}
+:root[data-skin=berry]{color-scheme:light;--bg:#fdeef5;--card:#fff;--ink:#3b102a;--mut:#85596f;--line:#f4d3e3;--acc:#c2187a;--in:#0f8264;--out:#c93636}
+*{box-sizing:border-box;margin:0}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 Manrope,system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:20px 14px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.wide{grid-column:1/-1}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif}
+h1{font-size:22px}h2{font-size:15px;margin-bottom:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;min-width:0}
+header,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+input,select,textarea{width:100%}
+button{cursor:pointer;font-weight:600;transition:box-shadow .2s,border-color .2s}
+button:hover,button:focus-visible{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent),0 0 20px var(--acc)}
+button.on,.save{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.hero{background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 22%,var(--card)),var(--card))}
+.big{font-size:clamp(28px,7vw,46px);font-weight:700;overflow-wrap:anywhere}
+.mut{color:var(--mut);font-size:13px}.in{color:var(--in)}.out{color:var(--out)}
+form{display:grid;gap:9px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal button{padding:4px 0;min-height:54px;font-size:13px;line-height:1.25}
+.cal small{display:block;font-size:10px;overflow:hidden}
+.cal .today{border:2px solid var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.stats b{display:block;font-size:19px}
+.bar{height:8px;border-radius:8px;background:var(--acc);margin:3px 0 10px}
+li{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+ul{list-style:none;padding:0}li div{min-width:0;overflow-wrap:anywhere;flex:1}li button{padding:4px 9px}
+</style>
+</head>
+<body>
+<main>
+<header class="wide"><h1 style="display:flex;gap:10px;align-items:center"><img id="logo" alt="" width="44" height="44">Мої фінанси</h1><div class="row" id="skins"></div></header>
+<section class="wide hero"><div class="mut">Загальний залишок за весь час</div><div class="big" id="total">…</div><div id="inCur"></div><div class="mut" id="status">Завантаження…</div><button type="button" id="auth" hidden style="margin-top:10px">Увійти через Google</button></section>
+
+<section><h2 id="formTitle">Новий запис</h2>
+<form id="form">
+<div class="two"><button type="button" id="tOut">Витрата</button><button type="button" id="tIn">Надходження</button></div>
+<div class="two"><input id="sum" type="number" min="0.01" step="0.01" required placeholder="Сума, ₴" aria-label="Сума"><input id="date" type="date" required aria-label="Дата"></div>
+<div style="display:flex;gap:9px"><select id="cat" aria-label="Категорія"></select><button type="button" id="plus" aria-label="Додати свою категорію">+</button></div>
+<div id="own" style="display:flex;gap:9px" hidden><input id="ownText" maxlength="40" placeholder="Напишіть свою категорію" aria-label="Своя категорія"><button type="button" id="ownAdd">Додати</button></div>
+<textarea id="note" rows="3" maxlength="500" placeholder="На що саме витрачено?" aria-label="Опис"></textarea>
+<button class="save" id="save" disabled>Зберегти запис</button>
+<button type="button" id="cancel" hidden>Скасувати зміни</button>
+</form></section>
+
+<section><div class="row"><button id="prev" aria-label="Попередній місяць">‹</button><h2 id="month" style="margin:0"></h2><button id="next" aria-label="Наступний місяць">›</button></div>
+<div class="cal mut" style="margin:10px 0 4px"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+<div class="cal" id="cal"></div></section>
+
+<section class="wide"><h2>Конвертер валют</h2><div style="display:grid;gap:9px">
+<input id="cSum" type="number" min="0" step="any" value="100" aria-label="Сума для переведення">
+<div class="two"><select id="cFrom" aria-label="З валюти"></select><select id="cTo" aria-label="У валюту"></select></div>
+<button type="button" id="swap">⇄ Поміняти місцями</button>
+<div class="big" id="cRes" style="font-size:26px"></div>
+<div class="mut">Курс НБУ на 24.12.2026, сам не оновлюється. Нижче можна вписати свій курс або додати іншу валюту.</div>
+<div class="two"><input id="rCode" maxlength="3" placeholder="Код, напр. CAD" aria-label="Код валюти"><input id="rVal" type="number" min="0" step="any" placeholder="Гривень за 1 одиницю" aria-label="Курс у гривнях"></div>
+<button type="button" id="rSave">Зберегти курс</button></div></section>
+<section class="wide"><h2 id="sumTitle"></h2><div class="stats" id="stats"></div><p id="verdict"></p></section>
+<section><h2>Куди пішли гроші</h2><div id="cats"></div></section>
+<section><div class="row"><h2 id="listTitle">Записи</h2><button id="all" hidden>Увесь місяць</button></div><ul id="list"></ul></section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const money=n=>(n/100).toLocaleString('uk-UA',{maximumFractionDigits:2})+' ₴';
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const CATS={out:['Продукти','Житло і комуналка','Транспорт','Кафе','Здоров’я','Одяг','Розваги','Подарунки','Інше'],in:['Зарплата','Підробіток','Подарунок','Повернення боргу','Інше']};
+let items=[],type='out',view=new Date(),day=null,editing=null,store=null,armed=null;
+view.setDate(1);
+
+const SKINS={light:'Світла',dark:'Темна',forest:'Ліс',berry:'Малина'};
+function skin(k){document.documentElement.dataset.skin=k;try{localStorage.setItem('skin',k)}catch(e){}
+  [...$('skins').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k))}
+for(const k in SKINS){const b=document.createElement('button');b.textContent=SKINS[k];b.dataset.k=k;b.onclick=()=>skin(k);$('skins').append(b)}
+let saved;try{saved=localStorage.getItem('skin')}catch(e){}
+if(SKINS[saved])skin(saved);
+
+function setType(t){type=t;$('tOut').classList.toggle('on',t==='out');$('tIn').classList.toggle('on',t==='in');
+  $('own').hidden=true;$('ownText').value='';fill();
+  $('note').placeholder=t==='out'?'На що саме витрачено?':'Звідки ці гроші?'}
+const extra={out:[],in:[]};
+function fill(sel){const list=[...new Set([...CATS[type],...items.filter(x=>x.type===type).map(x=>x.cat),...extra[type]])];
+  $('cat').innerHTML=list.map(c=>'<option>'+esc(c)+'</option>').join('');if(list.includes(sel))$('cat').value=sel}
+function addCat(){const c=$('ownText').value.trim().replace(/\s+/g,' ');if(!c)return;extra[type].push(c);fill(c);$('ownText').value='';$('own').hidden=true}
+$('plus').onclick=()=>{$('own').hidden=!$('own').hidden;if(!$('own').hidden)$('ownText').focus()};
+$('ownAdd').onclick=addCat;
+$('ownText').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addCat()}};
+$('tOut').onclick=()=>setType('out');$('tIn').onclick=()=>setType('in');
+function reset(){editing=null;$('own').hidden=true;$('ownText').value='';$('sum').value='';$('note').value='';$('cancel').hidden=true;$('formTitle').textContent='Новий запис'}
+$('cancel').onclick=reset;
+
+const RATES={UAH:1,USD:44.9851,EUR:48.0514,GBP:57.4188,PLN:10.8315,CHF:51.9318,CNY:6.71,JPY:.27811,DKK:6.428,AUD:29.2108,NZD:24.1585,HKD:5.7403,AED:12.2474,AZN:26.4533,INR:.48444,KRW:.033586,THB:1.32069,VND:.0017264,EGP:.8348,DZD:.32114};
+let own={},bal0=null;try{own=JSON.parse(localStorage.getItem('rates'))||{}}catch(e){}
+Object.assign(RATES,own);
+const fmt=(n,c)=>n.toLocaleString('uk-UA',{maximumFractionDigits:2})+' '+c;
+function conv(){const f=$('cFrom').value,t=$('cTo').value,n=+$('cSum').value;
+  $('cRes').textContent=fmt(n,f)+' = '+fmt(n*RATES[f]/RATES[t],t);
+  $('inCur').textContent=bal0===null||t==='UAH'?'':'≈ '+fmt(bal0/100/RATES[t],t)}
+function curs(f,t){const h=Object.keys(RATES).filter(c=>/^[A-Z]{3}$/.test(c)).map(c=>'<option>'+c+'</option>').join('');
+  $('cFrom').innerHTML=$('cTo').innerHTML=h;$('cFrom').value=f;$('cTo').value=t;conv()}
+curs('UAH','USD');
+$('cSum').oninput=$('cFrom').onchange=$('cTo').onchange=conv;
+$('swap').onclick=()=>curs($('cTo').value,$('cFrom').value);
+$('rSave').onclick=()=>{const c=$('rCode').value.trim().toUpperCase(),v=+$('rVal').value;
+  if(!/^[A-Z]{3}$/.test(c)||c==='UAH'||!(v>0))return;
+  RATES[c]=own[c]=v;try{localStorage.setItem('rates',JSON.stringify(own))}catch(e){}
+  curs($('cFrom').value,c);$('rCode').value=$('rVal').value=''};
+const totals=a=>a.reduce((r,x)=>(r[x.type]+=x.cents,r),{in:0,out:0});
+function render(){
+  if(!store)return;
+  fill($('cat').value);
+  const t=totals(items);$('total').textContent=money(t.in-t.out);bal0=t.in-t.out;conv();
+  const m=iso(view).slice(0,7),mine=items.filter(x=>x.date.startsWith(m)),s=totals(mine),bal=s.in-s.out;
+  const name=view.toLocaleDateString('uk-UA',{month:'long',year:'numeric'}).replace(' р.','');
+  $('month').textContent=name;$('sumTitle').textContent='Підсумок: '+name;
+  const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),now=iso(new Date()),cm=now.slice(0,7);
+  const passed=m===cm?+now.slice(8):days;
+  let h='<span></span>'.repeat((view.getDay()+6)%7);
+  for(let d=1;d<=days;d++){const k=m+'-'+String(d).padStart(2,'0'),v=totals(mine.filter(x=>x.date===k));
+    h+=`<button data-d="${k}" class="${day===k?'on':''} ${k===now?'today':''}">${d}${v.in?`<small class="${day===k?'':'in'}">+${Math.round(v.in/100)}</small>`:''}${v.out?`<small class="${day===k?'':'out'}">−${Math.round(v.out/100)}</small>`:''}</button>`}
+  $('cal').innerHTML=h;
+  $('stats').innerHTML=[['Надходження',s.in,'in'],['Витрати',s.out,'out'],['Залишок за місяць',bal,bal<0?'out':'in'],['Витрати в середньому за день',m>cm?0:Math.round(s.out/passed),'']]
+    .map(([l,v,c])=>`<div><span class="mut">${l}</span><b class="${c}">${money(v)}</b></div>`).join('');
+  const by={};mine.filter(x=>x.type==='out').forEach(x=>by[x.cat]=(by[x.cat]||0)+x.cents);
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  $('verdict').textContent=!mine.length?'За цей місяць записів ще немає. Додайте перший у формі «Новий запис».':
+    (m<cm?'Місяць завершено. ':m===cm?'Місяць ще триває. ':'')+(bal>=0?'Вдалося зберегти '+money(bal):'Витрати більші за надходження на '+money(-bal))+(top.length?'. Найбільше пішло на «'+top[0][0]+'»: '+money(top[0][1])+'.':'.');
+  $('cats').innerHTML=top.map(([c,v])=>`<div class="row"><span>${esc(c)}</span><b>${money(v)} (${Math.round(v/s.out*100)}%)</b></div><div class="bar" style="width:${v/top[0][1]*100}%"></div>`).join('')||'<p class="mut">Тут з’являться витрати за категоріями.</p>';
+  const rows=mine.filter(x=>!day||x.date===day).sort((a,b)=>b.date.localeCompare(a.date));
+  $('listTitle').textContent=day?'Записи за '+day.split('-').reverse().join('.'):'Записи за місяць';$('all').hidden=!day;
+  $('list').innerHTML=rows.map(x=>`<li><div><b>${esc(x.cat)}</b> <span class="mut">${x.date.split('-').reverse().join('.')}</span><div class="mut">${esc(x.note)}</div></div><b class="${x.type}">${x.type==='in'?'+':'−'}${money(x.cents)}</b><button data-edit="${esc(x.id)}" aria-label="Змінити">✎</button><button data-del="${esc(x.id)}">${armed===x.id?'Видалити?':'✕'}</button></li>`).join('')||'<li class="mut">Записів немає.</li>';
+}
+$('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;day=day===b.dataset.d?null:b.dataset.d;if(day)$('date').value=day;render()};
+$('all').onclick=()=>{day=null;render()};
+const move=n=>{view.setMonth(view.getMonth()+n);day=null;render()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+const fail=()=>$('status').textContent='Не вдалося зберегти. Перевірте інтернет і спробуйте ще раз.';
+$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const {edit,del}=b.dataset;
+  if(edit){const x=items.find(i=>i.id===edit);setType(x.type);editing=x.id;$('sum').value=x.cents/100;$('date').value=x.date;$('cat').value=x.cat;$('note').value=x.note;$('cancel').hidden=false;$('formTitle').textContent='Зміна запису';$('form').scrollIntoView({behavior:'smooth'})}
+  else if(armed!==del){armed=del;render()}
+  else{armed=null;try{await store.del(del);if(editing===del)reset()}catch(err){fail()}}};
+$('form').onsubmit=async e=>{e.preventDefault();const cents=Math.round($('sum').value*100);if(!(cents>0))return;
+  addCat();
+  const id=editing||Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const x={type,cents,date:$('date').value,cat:$('cat').value,note:$('note').value.trim()};
+  $('save').disabled=true;
+  try{await store.put(id,x);view=new Date(x.date+'T00:00');view.setDate(1);day=null;reset();render()}catch(err){fail()}
+  $('save').disabled=false};
+
+function ready(s,text){store=s;$('status').textContent=text;$('save').disabled=false}
+function start(){
+  if(!window.firebase){$('status').textContent='Немає з’єднання. Перевірте інтернет і відкрийте ще раз.';return}
+  firebase.initializeApp({apiKey:"AIzaSyDBsuA_1s01ASHEFngFOIsfBDii2xWsGHg",authDomain:"my-cash-93cfc.firebaseapp.com",projectId:"my-cash-93cfc",storageBucket:"my-cash-93cfc.firebasestorage.app",messagingSenderId:"629751032801",appId:"1:629751032801:web:d7da63d0b521ee2375c0a0"});
+  const auth=firebase.auth(),db=firebase.firestore(),btn=$('auth');let signed=false;
+  auth.onAuthStateChanged(u=>{
+    btn.hidden=false;
+    if(!u){if(signed)return location.reload();$('status').textContent='Увійдіть, щоб бачити свої записи.';btn.textContent='Увійти через Google';return}
+    signed=true;btn.textContent='Вийти';
+    const col=db.collection('users').doc(u.uid).collection('records');
+    col.onSnapshot(q=>{items=q.docs.map(d=>({...d.data(),id:d.id}));
+      ready({put:(id,x)=>col.doc(id).set(x),del:id=>col.doc(id).delete()},'Записи синхронізуються: '+u.email);render()},
+      ()=>$('status').textContent='Немає доступу до бази. Перевірте вкладку Rules у Firestore.');
+  });
+  btn.onclick=()=>auth.currentUser?auth.signOut():auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>$('status').textContent='Не вдалося увійти: '+e.code);
+}
+$('logo').src=$('ico').href;
+setType('out');$('date').value=iso(new Date());
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
